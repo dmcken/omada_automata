@@ -49,11 +49,14 @@ through Cloud Access's startLaunch to this controller's own API calls)
 from __future__ import annotations
 
 from . import _envelope, _network_check, models
+from ._speed_test import SpeedTestMixin
 
 
-class OnPremiseController:
+class OnPremiseController(SpeedTestMixin):
     '''One on-premise hardware controller (e.g. an OC200) - sites,
-    devices, clients, alerts, network-check tools.
+    devices, clients, alerts, network-check tools, gateway speed tests
+    (same openapi/v1 paths as Essential - NOT yet confirmed live
+    on-premise, see _speed_test.py).
     '''
 
     def __init__(
@@ -69,6 +72,7 @@ class OnPremiseController:
         self._session = session
         self._device_id = device_id
         self._omadac_id = omadac_id
+        self._api_prefix = omadac_id
         self._base_url = connector_base.rstrip('/')
         self._csrf_token = csrf_token
         self._frontend_origin = frontend_origin

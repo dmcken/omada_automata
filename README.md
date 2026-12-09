@@ -6,8 +6,8 @@ Automate login to TP-Link's Omada Cloud (id.tplinkcloud.com /
 omada-cloud web UI) and fetch data from both an "Omada Essential"
 cloud-hosted controller and an on-premise hardware controller (e.g. an
 OC200) reached remotely through Cloud Access - sites, devices,
-clients, alerts, and network-check tools (ping/traceroute/dns-lookup/
-arp-table) for both.
+clients, alerts, network-check tools (ping/traceroute/dns-lookup/
+arp-table), gateway speed tests and firmware upgrade detection for both.
 
 ## Modules
 
@@ -21,14 +21,19 @@ arp-table) for both.
   run on a schedule) can skip the full login chain on every run.
 - `EssentialController` - one organization's cloud-hosted Essential
   Controller - sites, devices, clients, alert counts, dashboard
-  overview, network-check tools. Obtained via
+  overview, network-check tools, gateway speed tests. Obtained via
   `OmadaCloudAccount.essential_controller(org_id)`.
 - `OnPremiseController` - one on-premise hardware controller (e.g. an
   OC200), reached through TP-Link's Cloud Access proxy rather than
   directly - sites, devices, clients, alert count, network-check
-  tools. Confirmed live to run the *same* underlying controller
+  tools, gateway speed tests (same paths as Essential, not yet
+  confirmed live on-premise). Confirmed live to run the *same* underlying controller
   software as Essential Controller, just through a different base URL.
   Obtained via `OmadaCloudAccount.onpremise_controller(device_id)`.
+- `firmware_status()` / `upgrades_available()` - firmware upgrade
+  detection from the `get_devices()` entries either controller
+  returns (no extra API calls). An offline device's upgrade state is
+  reported as unknown (`None`): the controller doesn't flag it then.
 
 Verified live against a real "Omada Essential" free-tier account (two
 organizations - one cloud-hosted with two sites, one on-premise OC200
@@ -42,8 +47,8 @@ rather than parsed dataclasses. Their shapes have now been confirmed
 against a live account, just not yet turned into dataclasses.
 
 Not covered yet: Omada Central (a separate dashboard product also seen
-in the source capture) and any state-changing operations (this package
-is fetch-only).
+in the source capture), and state-changing operations other than
+starting a gateway speed test (e.g. starting a firmware upgrade).
 
 ## Install
 
@@ -76,6 +81,31 @@ controller = account.essential_controller(orgs[0].org_id)
 for site in controller.get_sites():
     print(site.name, controller.get_alert_count(site.site_id))
     devices = controller.get_devices(site.site_id)  # raw dict, shape unconfirmed
+```
+
+Gateway speed tests (Omada Network 6.2+; a test saturates the WAN
+link for ~40 s, so calls in progress at the site will suffer):
+```python
+gateway = controller.get_speed_test_gateways(site_id)[0]
+print(gateway.supports_speed_test, [(p.name, p.online) for p in gateway.ports])
+
+# Blocking: start on every online WAN port and wait for the result.
+for result in controller.run_speed_test(site_id, gateway.mac):
+    print(result.port_name, result.download_mbps, result.upload_mbps, result.latency_ms)
+
+# Or step by step: start_speed_test(), then poll get_speed_test_progress().
+controller.start_speed_test(site_id, gateway.mac, [gateway.ports[0].port_uuid])
+progress = controller.get_speed_test_progress(site_id, gateway.mac)
+
+# Past results for one WAN port, newest first.
+history = controller.get_speed_test_history(site_id, gateway.mac, gateway.ports[0].port_uuid)
+```
+
+Firmware upgrades available:
+```python
+devices = controller.get_devices(site_id)['data']
+for status in omada_automata.upgrades_available(devices):
+    print(status.name, status.model, status.current_version, '->', status.latest_version)
 ```
 
 On-premise controllers (e.g. an OC200) work the same way, just

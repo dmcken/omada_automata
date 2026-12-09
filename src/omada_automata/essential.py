@@ -34,6 +34,10 @@ Two path styles are used under the same base_url, both confirmed live:
   same way as api/v2 (session + Csrf-Token), which is how the web UI
   itself calls them when Open API access isn't set up.
 
+Gateway speed tests (get_speed_test_gateways()/start_speed_test()/
+get_speed_test_progress()/get_speed_test_history()/run_speed_test()):
+confirmed live - see _speed_test.py.
+
 Network check tools (ping()/traceroute()/dns_lookup()/arp_table()):
 confirmed live end-to-end. See _network_check.py for the shared
 protocol (identical to an on-premise controller's) - this class just
@@ -74,6 +78,7 @@ import logging
 import time
 
 from . import _envelope, _network_check, exceptions, models
+from ._speed_test import SpeedTestMixin
 
 logger = logging.getLogger(__name__)
 
@@ -103,9 +108,9 @@ def device_status_label(status: int | None) -> str:
     return DEVICE_STATUS.get(status, DEVICE_STATUS_UNKNOWN)
 
 
-class EssentialController:
+class EssentialController(SpeedTestMixin):
     '''One organization's Essential Controller - sites, devices,
-    clients, alerts.
+    clients, alerts, gateway speed tests (see _speed_test.py).
     '''
 
     def __init__(
@@ -119,6 +124,7 @@ class EssentialController:
     ) -> None:
         self._session = session
         self._org_id = org_id
+        self._api_prefix = org_id
         self._base_url = base_url.rstrip('/')
         self._csrf_token = csrf_token
         self._frontend_origin = frontend_origin

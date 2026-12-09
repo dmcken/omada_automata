@@ -8,6 +8,7 @@ get_dashboard_overview() in essential.py.
 from __future__ import annotations
 
 import dataclasses
+import datetime
 
 
 @dataclasses.dataclass
@@ -98,3 +99,83 @@ class CurrentUser:
     role_name: str
     user_level: int
     site_privilege: SitePrivilege
+
+
+@dataclasses.dataclass
+class SpeedTestPort:
+    '''One WAN port a gateway speed test can run on (dashboard/gateway/
+    isp/load's ispArr). Pass `port_uuid` to start_speed_test().'''
+    port_uuid: str
+    port: int | None
+    name: str
+    online: bool
+    ip: str
+    max_bandwidth_mbps: int | None
+
+
+@dataclasses.dataclass
+class SpeedTestGateway:
+    '''A site's gateway as the speed test sees it.'''
+    mac: str
+    name: str
+    supports_speed_test: bool
+    ports: list[SpeedTestPort]
+
+
+@dataclasses.dataclass
+class SpeedTestResult:
+    '''One WAN port's speed test result - from a run in progress
+    (get_speed_test_progress()) or a finished one
+    (get_speed_test_history(), where port_name is blank: the controller
+    doesn't send it there).'''
+    port: int | None
+    port_name: str
+    status: int                 # 2 running, 1 finished (see _speed_test.py)
+    progress: float             # 1.0 once download is measured, 2.0 once upload is
+    download_bps: int
+    upload_bps: int
+    latency_ms: int | None
+    isp: str
+    server_name: str
+    server_location: str
+    tested_at: datetime.datetime | None
+
+    @property
+    def running(self) -> bool:
+        return self.status == 2
+
+    @property
+    def download_mbps(self) -> float:
+        return round(self.download_bps / 1_000_000, 1)
+
+    @property
+    def upload_mbps(self) -> float:
+        return round(self.upload_bps / 1_000_000, 1)
+
+
+@dataclasses.dataclass
+class SpeedTestProgress:
+    '''A gateway's current or just-finished speed test.'''
+    status: int                 # 0 nothing to report, 2 running, 1 finished
+    results: list[SpeedTestResult]
+
+    @property
+    def running(self) -> bool:
+        return self.status == 2
+
+
+@dataclasses.dataclass
+class FirmwareStatus:
+    '''A device's firmware, from a get_devices() entry (see firmware.py).
+    `upgrade_available` is None when the device isn't connected: the
+    controller doesn't report it then.'''
+    mac: str
+    name: str
+    model: str
+    device_type: str            # "gateway" / "switch" / "ap"
+    status_label: str
+    firmware_version: str       # long form, e.g. "1.0.7 Build 20260718 Rel.11174"
+    current_version: str        # short form, e.g. "1.0.7"
+    latest_version: str | None
+    upgrade_available: bool | None
+    downloading: bool

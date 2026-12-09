@@ -40,6 +40,12 @@ class MfaRequired(OmadaAutomataError):
         )
 
 
+class NotSupported(OmadaAutomataError):
+    '''Raised when a device can't do what was asked - e.g. a gateway
+    without speed test support (older model or firmware), or with no
+    online WAN port to test.'''
+
+
 class ApiError(OmadaAutomataError):
     '''Raised when a call fails at the HTTP level, or succeeds at the
     HTTP level but the JSON envelope reports errorCode != 0 - every

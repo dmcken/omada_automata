@@ -7,6 +7,7 @@ from . import exceptions
 # Classes
 from .account import OmadaCloudAccount
 from .essential import EssentialController, device_status_label
+from .firmware import firmware_status, upgrades_available
 from .onpremise import OnPremiseController
 
 # TOTP code generation needs the 'totp' extra (pyotp) - every other
@@ -21,7 +22,7 @@ except ImportError:
 
 # Versions should comply with PEP 440:
 # https://www.python.org/dev/peps/pep-0440/
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 
 __all__ = [
     'EssentialController',
@@ -29,5 +30,7 @@ __all__ = [
     'OnPremiseController',
     'device_status_label',
     'exceptions',
+    'firmware_status',
     'generate_totp_code',
+    'upgrades_available',
 ]
